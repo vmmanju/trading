@@ -21,13 +21,13 @@ class Settings(BaseSettings):
     HDFC_SESSION_TOKEN: str = ""
 
     # chADi Notification Gateway Integration (WhatsApp)
-    CHADI_API_URL: str = "https://chadi-api-50634892143.us-central1.run.app/api/v1/sendmsg"
-    CHADI_API_KEY: str = "chadi_test_1234567890"
-    USER_PHONE_NUMBER: str = "+919966403190"
+    CHADI_API_URL: str = ""
+    CHADI_API_KEY: str = ""
+    USER_PHONE_NUMBER: str = ""
 
     # Chadi Universal Mobile App API Integration
-    CHADI_UNIVERSAL_API_URL: str = "https://chadi-universal-api-50634892143.us-central1.run.app/api/v1/events"
-    CHADI_UNIVERSAL_API_KEY: str = "chadi_univ_test_1234567890"
+    CHADI_UNIVERSAL_API_URL: str = ""
+    CHADI_UNIVERSAL_API_KEY: str = ""
 
     # Algorithmic Trading API Key Security
     TRADING_API_KEY: str = ""
