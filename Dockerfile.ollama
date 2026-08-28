@@ -1,0 +1,17 @@
+FROM ollama/ollama:latest
+
+# Set the OLLAMA_HOST to allow external connections if needed (though sidecar is local)
+ENV OLLAMA_HOST=0.0.0.0
+
+# Pre-pull the model during the image build process
+# We start the server in the background, wait for it to be ready, pull the model, and then kill the server
+RUN ollama serve & \
+    sleep 5 && \
+    ollama pull llama3.2 && \
+    pkill ollama
+
+# Expose the default Ollama port
+EXPOSE 11434
+
+# Standard entrypoint for Ollama
+ENTRYPOINT ["ollama", "serve"]

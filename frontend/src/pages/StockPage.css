@@ -1,0 +1,47 @@
+.stock-page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+}
+
+.stock-page__header {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.stock-page__title {
+  font-size: var(--text-xl);
+  font-weight: 700;
+}
+
+.stock-page__desc {
+  font-size: var(--text-sm);
+}
+
+/* 3-column grid for stock tables */
+.stock-page__tables {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--space-5);
+}
+
+/* 2-column grid for signal cards */
+.stock-page__signals {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: var(--space-5);
+}
+
+@media (max-width: 1024px) {
+  .stock-page__tables {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 768px) {
+  .stock-page__tables,
+  .stock-page__signals {
+    grid-template-columns: 1fr;
+  }
+}

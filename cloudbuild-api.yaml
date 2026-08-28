@@ -1,0 +1,5 @@
+steps:
+- name: 'gcr.io/cloud-builders/docker'
+  args: ['build', '--no-cache', '-t', 'gcr.io/project-b7ab4ad8-6cf4-491a-b4e/ai-stock-api:latest', '-f', 'Dockerfile.api', '.']
+images:
+- 'gcr.io/project-b7ab4ad8-6cf4-491a-b4e/ai-stock-api:latest'

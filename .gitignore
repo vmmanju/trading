@@ -1,0 +1,47 @@
+# Environments
+.env
+.env.local
+.venv/
+venv/
+env/
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# Testing & Scratch
+scratch/
+tests/
+logs/
+tmp/
+backups/
+.pytest_cache/
+.ruff_cache/
+.streamlit/
+options_trend*.py
+
+# Outputs & Data
+data/
+*.db
+*.sqlite
+*.sqlite3
+*.csv
+*.json
+*report*.md
+*result*.md
+AI_Audit_Actionable_Report.md
+assistant_result.md
+sensex_research_report.md
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Build
+dist/
+build/
+*.egg-info/
+
+# Ignore frontend build output
+frontend/dist/
+frontend/node_modules/

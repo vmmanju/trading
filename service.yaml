@@ -1,0 +1,53 @@
+apiVersion: serving.knative.dev/v1
+kind: Service
+metadata:
+  name: ai-stock-engine
+  annotations:
+    run.googleapis.com/launch-stage: BETA
+spec:
+  template:
+    metadata:
+      annotations:
+        run.googleapis.com/startup-cpu-boost: 'true'
+        run.googleapis.com/minScale: '0'
+        run.googleapis.com/maxScale: '1'
+    spec:
+      containers:
+      - image: gcr.io/project-b7ab4ad8-6cf4-491a-b4e/ai-stock-engine:latest
+        ports:
+        - containerPort: 8080
+        env:
+        - name: ENVIRONMENT
+          value: "web"
+        - name: DATABASE_URL
+          valueFrom:
+            secretKeyRef:
+              name: DATABASE_URL
+              key: '2'
+        - name: DEPLOY_TIMESTAMP
+          value: "2026-07-31-22-12"
+        - name: GEMINI_API_KEY
+          valueFrom:
+            secretKeyRef:
+              name: GEMINI_API_KEY
+              key: latest
+        - name: STREAMLIT_AUTH__REDIRECT_URI
+          value: "https://www.jooju.in/oauth2callback"
+        - name: STREAMLIT_AUTH__COOKIE_SECRET
+          valueFrom:
+            secretKeyRef:
+              name: AUTH_COOKIE_SECRET
+              key: latest
+        - name: STREAMLIT_AUTH__GOOGLE__CLIENT_ID
+          value: "50634892143-aeimjf4m9s01sk2d275ril5vre47cjh7.apps.googleusercontent.com"
+        - name: STREAMLIT_AUTH__GOOGLE__CLIENT_SECRET
+          valueFrom:
+            secretKeyRef:
+              name: AUTH_GOOGLE_CLIENT_SECRET
+              key: latest
+        - name: STREAMLIT_AUTH__GOOGLE__SERVER_METADATA_URL
+          value: "https://accounts.google.com/.well-known/openid-configuration"
+        resources:
+          limits:
+            cpu: "2"
+            memory: "8Gi"

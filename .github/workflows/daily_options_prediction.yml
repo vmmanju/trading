@@ -1,0 +1,68 @@
+name: Daily Options Prediction & GIFT Nifty Pipeline
+
+on:
+  schedule:
+    # 09:10 AM IST (03:40 AM UTC) Mon-Fri: Run GIFT Nifty Scraper
+    - cron: '40 3 * * 1-5'
+    # 09:16 AM IST (03:46 AM UTC) Mon-Fri: Run Options Prediction Calculation
+    - cron: '46 3 * * 1-5'
+  workflow_dispatch:
+
+jobs:
+  gift-nifty-scraper:
+    name: GIFT Nifty Scraper (09:10 AM IST)
+    if: github.event.schedule == '40 3 * * 1-5' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install Dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install requests beautifulsoup4 pandas sqlite3
+
+      - name: Run GIFT Nifty Scraper
+        run: |
+          python scripts/scrape_gift_nifty.py
+
+  options-prediction:
+    name: Options Prediction Calculation & Mobile Alert (09:16 AM IST)
+    if: github.event.schedule == '46 3 * * 1-5' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install Dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt || pip install requests pandas numpy scikit-learn pydantic fastapi
+
+      - name: Trigger Prediction API / Recalculate Signals
+        env:
+          TRADING_API_KEY: ${{ secrets.TRADING_API_KEY }}
+          CHADI_API_KEY: ${{ secrets.CHADI_API_KEY }}
+          CHADI_API_URL: ${{ secrets.CHADI_API_URL }}
+          USER_PHONE_NUMBER: ${{ secrets.USER_PHONE_NUMBER }}
+        run: |
+          python -c "
+          from scripts.algo_trader import recalculate_predictions, get_latest_price
+          from datetime import datetime
+          date_str = datetime.now().strftime('%Y-%m-%d')
+          n50_open = get_latest_price('^NSEI')
+          preds = recalculate_predictions(date_str, today_open=n50_open)
+          print('Predictions generated successfully for:', date_str)
+          "

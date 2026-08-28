@@ -1,0 +1,13 @@
+steps:
+- name: 'gcr.io/cloud-builders/docker'
+  args: [
+    'build',
+    '--no-cache',
+    '--build-arg', 'VITE_GOOGLE_CLIENT_ID=50634892143-aeimjf4m9s01sk2d275ril5vre47cjh7.apps.googleusercontent.com',
+    '-t', 'gcr.io/project-b7ab4ad8-6cf4-491a-b4e/jooju-frontend:latest',
+    '-f', 'Dockerfile',
+    '.'
+  ]
+
+images:
+- 'gcr.io/project-b7ab4ad8-6cf4-491a-b4e/jooju-frontend:latest'

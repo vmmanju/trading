@@ -1,0 +1,65 @@
+[tool.black]
+line-length = 100
+target-version = ['py311', 'py312', 'py313']
+extend-exclude = '''
+(
+  /(
+      \.eggs
+    | \.git
+    | \.hg
+    | \.mypy_cache
+    | \.tox
+    | \.venv
+    | _build
+    | buck-out
+    | build
+    | dist
+    | scratch
+    | backups
+    | tmp
+    | \.agents
+  )/
+)
+'''
+
+[tool.isort]
+profile = "black"
+line_length = 100
+skip = ["scratch", "backups", "tmp", ".venv", ".agents"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+exclude = [
+    ".git",
+    ".venv",
+    "venv",
+    "scratch",
+    "backups",
+    "tmp",
+    ".agents"
+]
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "W"]
+ignore = [
+    "E501", 
+    "E402", 
+    "E741", 
+    "E722", 
+    "F841", 
+    "F403", 
+    "F405", 
+    "W291", 
+    "W293"
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+norecursedirs = ["scratch", "backups", "tmp", ".agents", ".git", ".venv", ".streamlit"]
+addopts = "-ra -q --ignore=scratch --ignore=tmp --ignore=backups"
+filterwarnings = [
+    "ignore::DeprecationWarning",
+    "ignore::UserWarning"
+]
