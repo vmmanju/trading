@@ -20,3 +20,6 @@ tests
 reports
 tmp
 *.md
+
+# Experiments Directory
+experiments/

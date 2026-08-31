@@ -11,7 +11,7 @@ from services.portfolio import get_latest_scoring_date, load_ranked_stocks
 
 # Set DB to Web
 os.environ["DATABASE_URL"] = (
-    "postgresql://neondb_owner:npg_EQTd1DNPCY9m@ep-steep-snow-a1a4wgoe.ap-southeast-1.aws.neon.tech/neondb?sslmode=require"
+    __import__("os").environ.get("NEON_URL")
 )
 
 latest_nasdaq = get_latest_scoring_date(market="NASDAQ")

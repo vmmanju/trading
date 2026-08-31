@@ -58,7 +58,7 @@ def run_post_market_checks():
     # 2. Check Neon Database trade history for today's recorded trades
     print("\n[2/3] Checking trade history database...")
     from sqlalchemy import create_engine, text
-    neon_url = 'postgresql://neondb_owner:npg_EQTd1DNPCY9m@ep-steep-snow-a1a4wgoe.ap-southeast-1.aws.neon.tech/neondb?sslmode=require'
+    neon_url = __import__("os").environ.get("NEON_URL")
     engine = create_engine(neon_url)
     try:
         with engine.connect() as conn:

@@ -4,7 +4,7 @@ from sqlalchemy import create_engine, text
 
 db_url = os.environ.get(
     "DATABASE_URL",
-    "postgresql://neondb_owner:npg_EQTd1DNPCY9m@ep-steep-snow-a1a4wgoe.ap-southeast-1.aws.neon.tech/neondb?sslmode=require",
+    __import__("os").environ.get("NEON_URL"),
 )
 engine = create_engine(db_url)
 

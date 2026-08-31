@@ -207,7 +207,7 @@ def restore_local_and_remote():
 
     # 2. Update remote Neon database
     print("Updating Remote Neon DB...")
-    remote_url = "postgresql://neondb_owner:npg_EQTd1DNPCY9m@ep-steep-snow-a1a4wgoe.ap-southeast-1.aws.neon.tech/neondb?sslmode=require"
+    remote_url = __import__("os").environ.get("NEON_URL")
     engine = create_engine(remote_url)
     with engine.connect() as conn:
         conn.execute(text("DELETE FROM options_predictions WHERE predicted_date = '2026-05-29'"))

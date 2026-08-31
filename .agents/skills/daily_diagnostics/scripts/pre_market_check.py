@@ -25,7 +25,7 @@ def run_pre_market_checks():
     # 1. Check Neon DB Session Token
     print("\n[1/4] Checking HDFC Session Token in Neon DB...")
     
-    neon_url = 'postgresql://neondb_owner:npg_EQTd1DNPCY9m@ep-steep-snow-a1a4wgoe.ap-southeast-1.aws.neon.tech/neondb?sslmode=require'
+    neon_url = __import__("os").environ.get("NEON_URL")
     engine = create_engine(neon_url)
     token = None
     db_updated_at = None

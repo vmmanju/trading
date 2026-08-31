@@ -15,7 +15,7 @@ Write-Host "`n[2/4] Updating Local NSE & NASDAQ Stocks..."
 & $venv $nasdaq_script
 
 Write-Host "`n[3/4] Updating Production Stocks (Neon PostgreSQL)..."
-$env:DATABASE_URL="postgresql://neondb_owner:npg_EQTd1DNPCY9m@ep-steep-snow-a1a4wgoe.ap-southeast-1.aws.neon.tech/neondb?sslmode=require"
+$env:DATABASE_URL="$env:NEON_URL"
 & $venv $nse_script
 & $venv $nasdaq_script --web
 

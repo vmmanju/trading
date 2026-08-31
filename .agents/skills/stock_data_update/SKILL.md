@@ -81,7 +81,7 @@ python -m services.stock_update_pipeline
 **CRITICAL**: The web application `jooju.in` reads from Cloud Neon PostgreSQL (`NEON_URL`), NOT local SQLite. You MUST run the pipeline against Neon PostgreSQL:
 
 ```powershell
-$env:DATABASE_URL="postgresql://neondb_owner:npg_EQTd1DNPCY9m@ep-steep-snow-a1a4wgoe.ap-southeast-1.aws.neon.tech/neondb?sslmode=require"; python -m services.stock_update_pipeline
+$env:DATABASE_URL="$env:NEON_URL"; python -m services.stock_update_pipeline
 ```
 
 ---
@@ -100,7 +100,7 @@ with engine.connect() as conn:
 
 ### Production Cloud Neon PostgreSQL Verification
 ```powershell
-$env:DATABASE_URL="postgresql://neondb_owner:npg_EQTd1DNPCY9m@ep-steep-snow-a1a4wgoe.ap-southeast-1.aws.neon.tech/neondb?sslmode=require"; python -c "from app.database import engine; from sqlalchemy import text; 
+$env:DATABASE_URL="$env:NEON_URL"; python -c "from app.database import engine; from sqlalchemy import text; 
 with engine.connect() as conn:
     for t in ['prices', 'factors', 'scores', 'portfolio_allocations']:
         print(t, conn.execute(text(f'SELECT COUNT(*), MAX(date) FROM {t}')).all())"

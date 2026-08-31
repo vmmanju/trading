@@ -45,3 +45,6 @@ build/
 # Ignore frontend build output
 frontend/dist/
 frontend/node_modules/
+
+# Experiments Directory
+experiments/

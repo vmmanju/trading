@@ -56,7 +56,7 @@ def check_sqlite_history():
 
 
 local_url = "postgresql://postgres:ailearner1@localhost:5432/aistocks"
-remote_url = "postgresql://neondb_owner:npg_EQTd1DNPCY9m@ep-steep-snow-a1a4wgoe.ap-southeast-1.aws.neon.tech/neondb?sslmode=require"
+remote_url = __import__("os").environ.get("NEON_URL")
 
 check_sqlite_history()
 check_latest_date("Local", local_url)

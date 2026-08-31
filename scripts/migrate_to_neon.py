@@ -5,7 +5,7 @@ Drops all tables in Neon first, then imports fresh.
 import os
 import subprocess
 
-NEON_URL = "postgresql://neondb_owner:npg_EQTd1DNPCY9m@ep-steep-snow-a1a4wgoe.ap-southeast-1.aws.neon.tech/neondb?sslmode=require"
+NEON_URL = __import__("os").environ.get("NEON_URL")
 LOCAL_URL = "postgresql://postgres:ailearner1@localhost:5432/aistocks"
 
 # Step 1: Drop all tables in Neon (clean slate)
