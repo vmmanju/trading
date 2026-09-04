@@ -66,11 +66,13 @@ def predict_next_day(
     db_path: str = DEFAULT_DB_PATH,
     confidence_threshold: float = 0.55,
     use_cache: bool = True,
-    use_bayes: bool = True,
+    use_bayes: bool = False,
+    model_type: str = "logreg",
+    lookback_n: int = 4
 ) -> dict:
     """
-    Production real-time inference pipeline for Next-Day Options Predictor using Candidate 7
-    (4-Day Lookback, Calibrated GBT, ML+Bayes, Overnight Gap Target).
+    Production real-time inference pipeline for Next-Day Options Predictor using Candidate 6
+    (4-Day Lookback, Calibrated LogReg, ML-Only, Overnight Gap Target).
 
     Args:
         as_of_date: Optional ISO date string to use as "today". Defaults to latest in DB.
@@ -78,11 +80,10 @@ def predict_next_day(
         confidence_threshold: Minimum probability to trigger a CALL or PUT signal.
         use_cache: If True, attempts to load cached ML models from disk.
                    Re-trains only if the cache is stale (trained on an older date).
-        use_bayes: If True (default, Candidate 7), fuses ML probabilities with Bayesian pattern posteriors.
+        use_bayes: If False (default, Candidate 6), relies purely on ML probabilities without Bayesian priors.
 
     Returns structured predictions dictionary for all 4 target indices.
     """
-    lookback_n = 4
     feature_cols = get_feature_cols(lookback_n=lookback_n, include_macro=True)
 
     # 1. Build canonical dataset up to present
@@ -136,7 +137,7 @@ def predict_next_day(
                 and cached.get("trained_up_to") == latest_date_str
                 and cached.get("use_bayes", False) == use_bayes
             ):
-                ml_model = MLProbabilityModel(model_type="gbt", calibrate=False)
+                ml_model = MLProbabilityModel(model_type=model_type, calibrate=False)
                 ml_model.pipeline = cached["ml_pipeline"]
                 ml_model.classes_ = cached["ml_classes"]
 
@@ -161,7 +162,7 @@ def predict_next_day(
                 continue
 
             # Fit Stage 1 ML Model (Gradient Boosted Trees, Uncalibrated to preserve 0.5 prior)
-            ml_model = MLProbabilityModel(model_type="gbt", calibrate=False)
+            ml_model = MLProbabilityModel(model_type=model_type, calibrate=False)
             ml_model.fit(X_train, y_train)
 
             # Build & Pre-warm Stage 2 Bayesian Pattern Model only if use_bayes is True

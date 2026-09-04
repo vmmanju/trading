@@ -95,6 +95,24 @@ def fetch_index_ohlc_context(ticker: str, as_of_date: str | None = None) -> dict
             return {}
 
 
+        price_0930 = today_open
+        try:
+            data_15m = yf.download(ticker, period="2d", interval="15m", progress=False, auto_adjust=False)
+            data_15m = flatten_yf_columns(data_15m)
+            if as_of_date and not data_15m.empty:
+                as_of_dt = pd.to_datetime(as_of_date).date()
+                data_15m = data_15m[data_15m.index.date <= as_of_dt]
+            if not data_15m.empty:
+                # Get the current day's data
+                curr_date = data_15m.index[-1].date()
+                curr_day_data = data_15m[data_15m.index.date == curr_date]
+                if len(curr_day_data) > 1:
+                    price_0930 = float(curr_day_data.iloc[1]["Close"])
+                elif len(curr_day_data) > 0:
+                    price_0930 = float(curr_day_data.iloc[0]["Close"])
+        except Exception as e:
+            pass
+
         return {
             "prev_close": prev_close,
             "prev_high": prev_high,
@@ -104,6 +122,7 @@ def fetch_index_ohlc_context(ticker: str, as_of_date: str | None = None) -> dict
             "today_high": today_high,
             "today_low": today_low,
             "current_price": current_price,
+            "price_0930": price_0930,
         }
     except Exception as e:
         print(f"[WARN] Error fetching OHLC context for {ticker}: {e}")
@@ -148,10 +167,46 @@ def classify_gap_regime(today_open: float, prev_close: float, prev_atr: float) -
 def fetch_model_signals(date_str: str | None = None) -> dict[str, dict[str, Any]]:
     """
     Fetches directional signals from:
-    1. Mathematical Baseline
-    2. ML / Bayesian Same-Day Model
+    1. Mathematical Baseline (from options_predictions table in DB)
+    2. ML / Bayesian Same-Day Model (for dual-model agreement on Nifty 50)
     """
+    if not date_str:
+        date_str = datetime.now(IST).strftime("%Y-%m-%d")
+
     signals = {}
+    db_math_signals = {}
+
+    try:
+        from app.database import get_db_context
+        from sqlalchemy import text
+        import json
+
+        with get_db_context() as db:
+            row = db.execute(
+                text("SELECT nse50_json, banknifty_json, midcap_json, sensex_json, finnifty_json FROM options_predictions WHERE predicted_date = :d ORDER BY created_at DESC LIMIT 1"),
+                {"d": date_str}
+            ).first()
+            if row:
+                mapping = {
+                    "Nifty 50": row[0],
+                    "Bank Nifty": row[1],
+                    "NSE Midcap": row[2],
+                    "SENSEX": row[3],
+                    "Finnifty": row[4],
+                }
+                for k, v in mapping.items():
+                    if v:
+                        d = json.loads(v) if isinstance(v, str) else v
+                        sig = str(d.get("signal", "")).upper()
+                        if "CALL" in sig:
+                            db_math_signals[k] = "CALL"
+                        elif "PUT" in sig:
+                            db_math_signals[k] = "PUT"
+                        else:
+                            db_math_signals[k] = "NO TRADE"
+    except Exception as e_db:
+        print(f"[WARN] Failed to load mathematical model signals from DB: {e_db}")
+
     try:
         from services.same_day_options_predictor.inference import predict_same_day
         ml_res = predict_same_day(as_of_date=date_str, use_cache=True)
@@ -172,7 +227,7 @@ def fetch_model_signals(date_str: str | None = None) -> dict[str, dict[str, Any]
         ml_item = ml_preds.get(ml_key, {}) or ml_preds.get(idx_name, {})
         ml_dir = ml_item.get("direction", "UNDECIDED")
         ml_conf = ml_item.get("final_confidence", 0.50)
-        math_dir = ml_item.get("baseline_direction", "UNDECIDED")
+        math_dir = db_math_signals.get(idx_name) or ml_item.get("baseline_direction", "UNDECIDED")
 
         is_n50 = idx_name == "Nifty 50"
         signals[idx_name] = {
@@ -376,6 +431,7 @@ def evaluate_1245_checkpoint(date_str: str | None = None) -> dict[str, Any]:
         prev_close = ctx["prev_close"]
         today_open = ctx["today_open"]
         current_price = ctx["current_price"]
+        price_0930 = ctx.get("price_0930", today_open)
         day_high = ctx["today_high"]
         day_low = ctx["today_low"]
 
@@ -384,18 +440,21 @@ def evaluate_1245_checkpoint(date_str: str | None = None) -> dict[str, Any]:
         actionable = False
 
         if idx_name == "NSE Midcap":
-            # Midcap Afternoon Squeeze Check
+            # Midcap Afternoon Squeeze Check (Condition C: Below Prev Close AND Below 09:30 AM)
             gap_dir = gap_info.get("gap_direction", "FLAT")
-            if gap_dir == "DOWN" or current_price < prev_close:
+            is_down_from_prev = gap_dir == "DOWN" or current_price < prev_close
+            is_down_from_0930 = current_price < price_0930
+            
+            if is_down_from_prev and is_down_from_0930:
                 if current_price > day_low:
                     action_tag = "ACTIONABLE BUY CALL"
                     actionable = True
-                    recommendation = f"🟢 ACTIONABLE: BUY CALL (Midcap Afternoon Squeeze). Midcap 50 consolidated morning down-move off low ({day_low:.2f}). Prime 12:45 PM - 14:30 PM squeeze window is active!"
+                    recommendation = f"🟢 ACTIONABLE: BUY CALL (Midcap Afternoon Squeeze). Midcap 50 is below both Prev Close and 09:30 AM open, but bounced off low ({day_low:.2f}). Prime 12:45 PM - 14:30 PM squeeze window is active!"
                 else:
                     action_tag = "WATCHING"
                     recommendation = f"⏳ MIDCAP AT LOWS: Midcap ({current_price:.2f}) sitting on lows ({day_low:.2f}). Await 15m bullish tick before entering afternoon squeeze."
             else:
-                recommendation = f"📊 MIDCAP STRONG: Trading in positive territory ({current_price:.2f} > {prev_close:.2f}). Maintain trailing stops."
+                recommendation = f"📈 MIDCAP STRONG/CHOP: Not meeting dual exhaustion criteria (Price: {current_price:.2f}, 09:30: {price_0930:.2f}). Maintain trailing stops."
         else:
             # Other indices midday status
             if current_price > prev_close:

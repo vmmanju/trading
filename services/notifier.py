@@ -8,17 +8,29 @@ logger = logging.getLogger("notifier")
 
 def send_whatsapp_message(message: str) -> bool:
     """
-    Sends a WhatsApp message by queuing it securely through the custom chADi Node.js gateway,
-    and also forwards the event to the new Chadi Universal Core API.
+    Sends a WhatsApp message by queuing it through the Chadi Universal gateway,
+    and also forwards the event to the Chadi Universal Core API.
     """
-    # 1. Dispatch to Legacy WhatsApp Gateway
-    api_key = getattr(settings, "CHADI_API_KEY", "").strip()
+    univ_url = getattr(settings, "CHADI_UNIVERSAL_API_URL", "").strip()
+    univ_key = getattr(settings, "CHADI_UNIVERSAL_API_KEY", "").strip()
+    chadi_key = getattr(settings, "CHADI_API_KEY", "").strip()
     phone = getattr(settings, "USER_PHONE_NUMBER", "").strip()
 
-    if not api_key or not phone:
-        logger.warning("[NOTIFIER] Missing CHADI_API_KEY or USER_PHONE_NUMBER in environment variables.")
+    whatsapp_success = False
+
+    # 1. Dispatch WhatsApp Notification via Chadi Universal (or fallback to legacy Chadi)
+    if univ_url and univ_key:
+        api_key = univ_key
+        base_url = univ_url.replace("/api/v1/events", "").rstrip("/")
+        sendmsg_url = f"{base_url}/api/v1/sendmsg"
     else:
-        url = getattr(settings, "CHADI_API_URL", "http://localhost:3000/api/v1/sendmsg").strip()
+        api_key = chadi_key
+        sendmsg_url = getattr(settings, "CHADI_API_URL", "http://localhost:3000/api/v1/sendmsg").strip()
+
+    if not api_key or not phone:
+        logger.warning("[NOTIFIER] Missing API key or USER_PHONE_NUMBER in environment variables.")
+        whatsapp_success = False
+    else:
         headers = {"x-api-key": api_key}
         params = {
             "channel": "whatsapp",
@@ -27,22 +39,22 @@ def send_whatsapp_message(message: str) -> bool:
             "timestamp": datetime.utcnow().isoformat(),
             "ttl": 1800,
         }
-        print(f"[NOTIFIER] Routing WhatsApp notification via chADi Gateway to {phone}...")
+        print(f"[NOTIFIER] Routing WhatsApp notification via Chadi Gateway to {phone}...")
         try:
-            response = requests.get(url, headers=headers, params=params, timeout=25, verify=False)
-            if response.status_code == 202:
-                print("[NOTIFIER] Successfully queued WhatsApp message via chADi Gateway.")
+            response = requests.get(sendmsg_url, headers=headers, params=params, timeout=25, verify=False)
+            if response.status_code in [200, 202]:
+                print("[NOTIFIER] Successfully queued WhatsApp message via Chadi Gateway.")
+                whatsapp_success = True
             else:
-                logger.error(f"[NOTIFIER] chADi Gateway rejected message. HTTP Status: {response.status_code}, Response: {response.text}")
-                print(f"[WARNING] chADi notification failed (HTTP {response.status_code}): {response.text}")
+                logger.error(f"[NOTIFIER] WhatsApp Gateway rejected message. HTTP Status: {response.status_code}, Response: {response.text}")
+                print(f"[WARNING] WhatsApp notification failed (HTTP {response.status_code}): {response.text}")
+                whatsapp_success = False
         except Exception as e:
-            logger.error(f"[NOTIFIER] Exception encountered connecting to chADi Gateway: {e}")
-            print(f"[WARNING] chADi notification failed due to connection error: {e}")
+            logger.error(f"[NOTIFIER] Exception encountered connecting to WhatsApp Gateway: {e}")
+            print(f"[WARNING] WhatsApp notification failed due to connection error: {e}")
+            whatsapp_success = False
 
-    # 2. Dispatch to Chadi Universal API (Mobile App)
-    univ_url = getattr(settings, "CHADI_UNIVERSAL_API_URL", "").strip()
-    univ_key = getattr(settings, "CHADI_UNIVERSAL_API_KEY", "").strip()
-    
+    # 2. Dispatch to Chadi Universal API (Mobile App Feed)
     if univ_url and univ_key:
         print("[NOTIFIER] Routing event to Chadi Universal API...")
         try:
@@ -65,7 +77,8 @@ def send_whatsapp_message(message: str) -> bool:
                 "Content-Type": "application/json"
             }
             
-            resp = requests.post(univ_url, json=payload, headers=headers, timeout=25)
+            events_url = univ_url if "/api/v1" in univ_url else f"{univ_url.rstrip('/')}/api/v1/events"
+            resp = requests.post(events_url, json=payload, headers=headers, timeout=25)
             if resp.status_code in [200, 201, 202]:
                 print("[NOTIFIER] Successfully sent to Chadi Universal API.")
             else:
@@ -73,4 +86,5 @@ def send_whatsapp_message(message: str) -> bool:
         except Exception as e:
             print(f"[WARNING] Chadi Universal notification failed: {e}")
 
-    return True
+    return whatsapp_success
+

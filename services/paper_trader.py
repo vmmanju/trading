@@ -302,10 +302,15 @@ def execute_morning_entry(
                 continue
 
             sig_info = model_signals.get(idx_name, {})
-            # Prioritize ML / Model Agreement or Baseline
-            signal = sig_info.get("ml_direction")
-            if signal not in ["CALL", "PUT"] or signal == "UNDECIDED":
+            # Non-Nifty indices strictly follow the Mathematical Model baseline
+            if idx_name == "Nifty 50":
+                signal = sig_info.get("ml_direction")
+                if signal not in ["CALL", "PUT"] or signal == "UNDECIDED":
+                    signal = sig_info.get("math_direction")
+            else:
                 signal = sig_info.get("math_direction")
+                if signal not in ["CALL", "PUT"] or signal == "UNDECIDED":
+                    signal = sig_info.get("ml_direction")
 
             if signal not in ["CALL", "PUT"]:
                 skipped_indices.append({"index": idx_name, "reason": "No directional signal"})
@@ -585,12 +590,17 @@ def reassess_open_trades(
                         signal = "PUT"
                         signal_source = "0930_morning_reversal"
 
-                # 3. Check pre-market models
+                # 3. Check pre-market models (strictly Mathematical Model for non-Nifty indices)
                 if not signal:
                     sig_info = model_signals.get(idx_name, {})
-                    signal = sig_info.get("ml_direction")
-                    if signal not in ["CALL", "PUT"] or signal == "UNDECIDED":
+                    if idx_name == "Nifty 50":
+                        signal = sig_info.get("ml_direction")
+                        if signal not in ["CALL", "PUT"] or signal == "UNDECIDED":
+                            signal = sig_info.get("math_direction")
+                    else:
                         signal = sig_info.get("math_direction")
+                        if signal not in ["CALL", "PUT"] or signal == "UNDECIDED":
+                            signal = sig_info.get("ml_direction")
 
                 # Fetch fresh OHLC context
                 ctx = fetch_index_ohlc_context(ticker, as_of_date=date_str)
