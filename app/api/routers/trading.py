@@ -886,6 +886,30 @@ def get_paper_trade_report(
         raise HTTPException(status_code=500, detail=f"Paper Trade Report error: {e!s}")
 
 
+@router.get("/paper_trade/history")
+def get_paper_trade_history(
+    limit: int = Query(500, description="Max records to return"),
+    start_date: str = Query(None, description="Optional start ISO date string"),
+    api_key: str = Depends(get_api_key),
+):
+    """
+    Retrieves full historical paper trades across all dates for synchronization and analytics.
+    """
+    from services.paper_trader import get_all_paper_trades
+
+    try:
+        trades = get_all_paper_trades(limit=limit, start_date=start_date)
+        return {
+            "total_records": len(trades),
+            "trades": trades,
+        }
+    except Exception as e:
+        import traceback
+
+        traceback.print_exc()
+        raise HTTPException(status_code=500, detail=f"Paper Trade History error: {e!s}")
+
+
 @router.post("/intraday/sniper_3pm")
 @router.post("/3pm_sniper")
 def post_3pm_sniper(

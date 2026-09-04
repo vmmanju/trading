@@ -7,6 +7,7 @@ class Settings(BaseSettings):
     """Configuration loaded from environment variables."""
 
     DATABASE_URL: str = "postgresql://postgres:postgres@localhost:5432/aistocks"
+    NEON_URL: str = ""
     ENVIRONMENT: str = "local"
     LOCAL_PRICE_HISTORY_YEARS: int = 2
     WEB_PRICE_HISTORY_YEARS: int = 1
@@ -52,6 +53,8 @@ class Settings(BaseSettings):
         super().__init__(**values)
         if self.DATABASE_URL:
             self.DATABASE_URL = self.DATABASE_URL.strip()
+        if self.NEON_URL:
+            self.NEON_URL = self.NEON_URL.strip()
         if self.TRADING_API_KEY:
             self.TRADING_API_KEY = self.TRADING_API_KEY.strip()
         if self.GEMINI_API_KEY:

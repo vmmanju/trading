@@ -865,3 +865,38 @@ def get_daily_report(date_str: Optional[str] = None) -> Dict[str, Any]:
             "average_pnl": f"{avg_pnl:+.2%}",
             "trades": trade_records,
         }
+
+
+def get_all_paper_trades(limit: int = 500, start_date: str | None = None) -> list[dict[str, Any]]:
+    """
+    Retrieves all paper trade records across dates for synchronization and auditing.
+    """
+    with get_db_context() as db:
+        stmt = select(LivePaperTrade).order_by(LivePaperTrade.date.desc(), LivePaperTrade.id.desc())
+        if start_date:
+            s_dt = pd.to_datetime(start_date).date()
+            stmt = stmt.where(LivePaperTrade.date >= s_dt)
+        if limit:
+            stmt = stmt.limit(limit)
+        trades = db.execute(stmt).scalars().all()
+        return [
+            {
+                "id": t.id,
+                "date": t.date.isoformat() if t.date else None,
+                "index_name": t.index_name,
+                "signal": t.signal,
+                "strike": float(t.strike),
+                "option_type": t.option_type,
+                "security_id": t.security_id,
+                "bsm_expected_exit_price": float(t.bsm_expected_exit_price) if t.bsm_expected_exit_price is not None else None,
+                "entry_time": t.entry_time,
+                "entry_price": float(t.entry_price) if t.entry_price is not None else None,
+                "exit_time": t.exit_time,
+                "exit_price": float(t.exit_price) if t.exit_price is not None else None,
+                "target_threshold": float(t.target_threshold),
+                "status": t.status,
+                "pnl_pct": float(t.pnl_pct) if t.pnl_pct is not None else None,
+                "created_at": t.created_at.isoformat() if t.created_at else None,
+            }
+            for t in trades
+        ]

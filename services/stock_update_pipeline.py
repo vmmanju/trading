@@ -45,14 +45,14 @@ def update_stocks_and_scores(
     except Exception as e:
         print(f"Warning: Failed to update indices history database: {e}")
 
-    print("\n--- Syncing Cloud 9:16 AM Actionable Trade Plans to Local DB ---")
+    print("\n--- Syncing Cloud Data (Trade Plans, Live Paper Trades & Predictions) to Local DB ---")
     try:
-        from services.cloud_sync import sync_cloud_trade_plans
+        from services.cloud_sync import sync_all_cloud_data
 
-        synced_plans = sync_cloud_trade_plans()
-        print(f"Cloud trade plans synced: {synced_plans} records.")
+        sync_results = sync_all_cloud_data()
+        print(f"Cloud data sync completed: {sync_results}")
     except Exception as e:
-        print(f"Warning: Failed to sync cloud trade plans: {e}")
+        print(f"Warning: Failed to sync cloud data: {e}")
 
     processed, inserted, skipped = update_selected_stocks(symbols)
     should_recompute = force_recompute or inserted > 0
